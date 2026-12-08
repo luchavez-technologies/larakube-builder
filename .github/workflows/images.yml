@@ -54,6 +54,7 @@ jobs:
         run: |
           base="$(jq -r '.base' <<<"$IMAGE")"
           dockerfile="$(jq -r '.dockerfile' <<<"$IMAGE")"
+          laravel_cli="$(jq -r '.laravel_cli // empty' <<<"$IMAGE")"
 
           # The latest release of each preinstalled tool, so a new release rebuilds the image.
           composer_global=""
@@ -70,14 +71,18 @@ jobs:
             pip_packages="$pip_packages ${name}==${latest}"
             tracked="$tracked ${name}=${latest}"
           done
+          if [ -n "$laravel_cli" ]; then
+            tracked="$tracked laravel-cli=${laravel_cli}"
+          fi
           {
             echo "composer_global=${composer_global# }"
             echo "pip_packages=${pip_packages# }"
+            echo "laravel_cli=${laravel_cli}"
             echo "tracked=${tracked# }"
           } >> "$GITHUB_OUTPUT"
 
           base_digest="$(docker buildx imagetools inspect "$base" --format '{{json .Manifest.Digest}}' | tr -d '"')"
-          recipe="$(printf '%s|%s|%s|%s' "$(cat "$dockerfile")" "$base" "$composer_global" "$pip_packages" | sha256sum | cut -c1-16)"
+          recipe="$(printf '%s|%s|%s|%s|%s' "$(cat "$dockerfile")" "$base" "$composer_global" "$pip_packages" "$laravel_cli" | sha256sum | cut -c1-16)"
           echo "base_digest=$base_digest" >> "$GITHUB_OUTPUT"
           echo "recipe=$recipe" >> "$GITHUB_OUTPUT"
 
@@ -112,6 +117,7 @@ jobs:
             BASE_IMAGE=${{ matrix.image.base }}
             COMPOSER_GLOBAL=${{ steps.need.outputs.composer_global }}
             PIP_PACKAGES=${{ steps.need.outputs.pip_packages }}
+            LARAVEL_CLI_VERSION=${{ steps.need.outputs.laravel_cli }}
 
       - if: steps.need.outputs.build == 'true'
         name: Smoke test
@@ -128,6 +134,7 @@ jobs:
             BASE_IMAGE=${{ matrix.image.base }}
             COMPOSER_GLOBAL=${{ steps.need.outputs.composer_global }}
             PIP_PACKAGES=${{ steps.need.outputs.pip_packages }}
+            LARAVEL_CLI_VERSION=${{ steps.need.outputs.laravel_cli }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.base.name=${{ matrix.image.base }}
