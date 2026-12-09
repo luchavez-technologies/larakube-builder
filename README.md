@@ -31,7 +31,9 @@ scaffold with it. The LaraKube CLI must also be taught to use it.
 ```bash
 docker build -f php/Dockerfile -t builder-php \
   --build-arg BASE_IMAGE=docker.io/serversideup/php:8.4-cli-alpine \
-  --build-arg COMPOSER_GLOBAL="laravel/installer statamic/cli:^3.6" .
+  --build-arg COMPOSER_GLOBAL="statamic/cli:^3.6" \
+  --build-arg LARAVEL_CLI_VERSION=v0.5.2 \
+  --build-arg LARAVEL_CLI_SOURCE_COMMIT=3f62c20b9e908ff0098230d88737ee20fb7962de .
 scripts/smoke.sh builder-php php
 ```
 
