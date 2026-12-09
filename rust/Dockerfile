@@ -1,11 +1,16 @@
 # Builder for `larakube new --rust`: Rust toolchain + Node/npm + Laravel CLI for scaffolding.
 ARG BASE_IMAGE
+ARG NODE_BASE_IMAGE
+FROM ${NODE_BASE_IMAGE} AS node
+
 FROM ${BASE_IMAGE}
 
 ARG LARAVEL_CLI_VERSION
 ENV COMPOSER_ALLOW_SUPERUSER=1
 
-RUN apt-get update && apt-get install -y --no-install-recommends nodejs npm git curl ca-certificates xz-utils pkg-config libssl-dev \
+COPY --from=node /usr/local/ /usr/local/
+
+RUN apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates xz-utils pkg-config libssl-dev \
     && rm -rf /var/lib/apt/lists/* \
     && arch="$(uname -m)"; \
        case "$arch" in x86_64|amd64) target=x86_64-unknown-linux-musl ;; aarch64|arm64) target=aarch64-unknown-linux-gnu ;; *) echo "Unsupported architecture: $arch" >&2; exit 1 ;; esac; \
