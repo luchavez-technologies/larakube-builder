@@ -51,10 +51,22 @@ jobs:
           IMAGE: ${{ toJSON(matrix.image) }}
           REF: ${{ env.IMAGE_PREFIX }}/${{ matrix.image.package }}:${{ matrix.image.version }}
           FORCE: ${{ inputs.force }}
+          PLATFORM: ${{ matrix.platform }}
         run: |
           base="$(jq -r '.base' <<<"$IMAGE")"
+          package="$(jq -r '.package' <<<"$IMAGE")"
           dockerfile="$(jq -r '.dockerfile' <<<"$IMAGE")"
           laravel_cli="$(jq -r '.laravel_cli // empty' <<<"$IMAGE")"
+          laravel_cli_source_commit="$(jq -r '.laravel_cli_source_commit // empty' <<<"$IMAGE")"
+          cli_build_image=""
+          cli_build_digest=""
+          if [ "$package" = "php" ] && [ -n "$laravel_cli" ]; then
+            cli_build_image="docker.io/library/alpine:3.24"
+            if [ "$PLATFORM" = "arm64" ]; then
+              cli_build_image="docker.io/library/rust:1.100-alpine"
+            fi
+            cli_build_digest="$(docker buildx imagetools inspect "$cli_build_image" --format '{{json .Manifest.Digest}}' | tr -d '"')"
+          fi
 
           # The latest release of each preinstalled tool, so a new release rebuilds the image.
           composer_global=""
@@ -73,16 +85,20 @@ jobs:
           done
           if [ -n "$laravel_cli" ]; then
             tracked="$tracked laravel-cli=${laravel_cli}"
+            tracked="$tracked laravel-cli-source=${laravel_cli_source_commit}"
           fi
           {
             echo "composer_global=${composer_global# }"
             echo "pip_packages=${pip_packages# }"
             echo "laravel_cli=${laravel_cli}"
+            echo "laravel_cli_source_commit=${laravel_cli_source_commit}"
+            echo "cli_build_image=${cli_build_image}"
+            echo "cli_build_digest=${cli_build_digest}"
             echo "tracked=${tracked# }"
           } >> "$GITHUB_OUTPUT"
 
           base_digest="$(docker buildx imagetools inspect "$base" --format '{{json .Manifest.Digest}}' | tr -d '"')"
-          recipe="$(printf '%s|%s|%s|%s|%s' "$(cat "$dockerfile")" "$base" "$composer_global" "$pip_packages" "$laravel_cli" | sha256sum | cut -c1-16)"
+          recipe="$(printf '%s|%s|%s|%s|%s|%s|%s' "$(cat "$dockerfile")" "$base" "$composer_global" "$pip_packages" "$laravel_cli" "$laravel_cli_source_commit" "$cli_build_digest" | sha256sum | cut -c1-16)"
           echo "base_digest=$base_digest" >> "$GITHUB_OUTPUT"
           echo "recipe=$recipe" >> "$GITHUB_OUTPUT"
 
@@ -118,6 +134,8 @@ jobs:
             COMPOSER_GLOBAL=${{ steps.need.outputs.composer_global }}
             PIP_PACKAGES=${{ steps.need.outputs.pip_packages }}
             LARAVEL_CLI_VERSION=${{ steps.need.outputs.laravel_cli }}
+            LARAVEL_CLI_SOURCE_COMMIT=${{ steps.need.outputs.laravel_cli_source_commit }}
+            CLI_BUILD_IMAGE=${{ steps.need.outputs.cli_build_image }}
 
       - if: steps.need.outputs.build == 'true'
         name: Smoke test
@@ -135,6 +153,8 @@ jobs:
             COMPOSER_GLOBAL=${{ steps.need.outputs.composer_global }}
             PIP_PACKAGES=${{ steps.need.outputs.pip_packages }}
             LARAVEL_CLI_VERSION=${{ steps.need.outputs.laravel_cli }}
+            LARAVEL_CLI_SOURCE_COMMIT=${{ steps.need.outputs.laravel_cli_source_commit }}
+            CLI_BUILD_IMAGE=${{ steps.need.outputs.cli_build_image }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.base.name=${{ matrix.image.base }}

@@ -6,6 +6,7 @@
       "base": "docker.io/serversideup/php:8.6-cli-alpine",
       "dockerfile": "php/Dockerfile",
       "laravel_cli": "v0.5.2",
+      "laravel_cli_source_commit": "3f62c20b9e908ff0098230d88737ee20fb7962de",
       "composer": [
         "statamic/cli:^3.6"
       ]
@@ -16,6 +17,7 @@
       "base": "docker.io/serversideup/php:8.5-cli-alpine",
       "dockerfile": "php/Dockerfile",
       "laravel_cli": "v0.5.2",
+      "laravel_cli_source_commit": "3f62c20b9e908ff0098230d88737ee20fb7962de",
       "composer": [
         "statamic/cli:^3.6"
       ]
@@ -26,6 +28,7 @@
       "base": "docker.io/serversideup/php:8.4-cli-alpine",
       "dockerfile": "php/Dockerfile",
       "laravel_cli": "v0.5.2",
+      "laravel_cli_source_commit": "3f62c20b9e908ff0098230d88737ee20fb7962de",
       "composer": [
         "statamic/cli:^3.6"
       ]
@@ -36,6 +39,7 @@
       "base": "docker.io/serversideup/php:8.3-cli-alpine",
       "dockerfile": "php/Dockerfile",
       "laravel_cli": "v0.5.2",
+      "laravel_cli_source_commit": "3f62c20b9e908ff0098230d88737ee20fb7962de",
       "composer": [
         "statamic/cli:^3.6"
       ]
