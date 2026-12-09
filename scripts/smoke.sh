@@ -30,10 +30,14 @@ case "$package" in
     test -f "$work/manage.py" || { echo "django-admin did not create a project" >&2; exit 1; }
     ;;
   go)
-    docker run --rm "$image" sh -c 'go version && node -v && npm -v && laravel --version'
+    docker run --rm "$image" sh -c 'go version && node -v && npm -v && node -e '\''const [major, minor] = process.versions.node.split(".").map(Number); if (major < 22 || (major === 22 && minor < 18)) process.exit(1)'\'' && laravel --version'
+    docker run --rm -v "$work:/app" -w /app --user root "$image" sh -c 'laravel new smoke-app --go >/dev/null'
+    test -f "$work/smoke-app/package-lock.json" && test -x "$work/smoke-app/node_modules/.bin/vp" || { echo "Laravel Go frontend dependencies were not installed" >&2; exit 1; }
     ;;
   rust)
-    docker run --rm "$image" sh -c 'rustc --version && cargo --version && node -v && npm -v && laravel --version'
+    docker run --rm "$image" sh -c 'rustc --version && cargo --version && node -v && npm -v && node -e '\''const [major, minor] = process.versions.node.split(".").map(Number); if (major < 22 || (major === 22 && minor < 18)) process.exit(1)'\'' && laravel --version'
+    docker run --rm -v "$work:/app" -w /app --user root "$image" sh -c 'laravel new smoke-app --rust >/dev/null'
+    test -f "$work/smoke-app/package-lock.json" && test -x "$work/smoke-app/node_modules/.bin/vp" || { echo "Laravel Rust frontend dependencies were not installed" >&2; exit 1; }
     ;;
   *)
     echo "unknown package $package" >&2

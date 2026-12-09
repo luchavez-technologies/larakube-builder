@@ -5,7 +5,7 @@ name: Builder images
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/images.yml, php/**, python/**, images.json, scripts/**]
+    paths: [.github/workflows/images.yml, php/**, python/**, go/**, rust/**, images.json, scripts/**]
   schedule:
     - cron: '23 4 * * *'
   workflow_dispatch:
@@ -54,8 +54,15 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
         run: |
           base="$(jq -r '.base' <<<"$IMAGE")"
+          node_base="$(jq -r '.node_base // empty' <<<"$IMAGE")"
           package="$(jq -r '.package' <<<"$IMAGE")"
           dockerfile="$(jq -r '.dockerfile' <<<"$IMAGE")"
+          node_base_digest=""
+          tracked=""
+          if [ -n "$node_base" ]; then
+            node_base_digest="$(docker buildx imagetools inspect "$node_base" --format '{{json .Manifest.Digest}}' | tr -d '"')"
+            tracked="$tracked node-base=${node_base}@${node_base_digest}"
+          fi
           laravel_cli="$(jq -r '.laravel_cli // empty' <<<"$IMAGE")"
           laravel_cli_source_commit="$(jq -r '.laravel_cli_source_commit // empty' <<<"$IMAGE")"
           cli_build_image=""
@@ -94,11 +101,13 @@ jobs:
             echo "laravel_cli_source_commit=${laravel_cli_source_commit}"
             echo "cli_build_image=${cli_build_image}"
             echo "cli_build_digest=${cli_build_digest}"
+            echo "node_base=${node_base}"
+            echo "node_base_digest=${node_base_digest}"
             echo "tracked=${tracked# }"
           } >> "$GITHUB_OUTPUT"
 
           base_digest="$(docker buildx imagetools inspect "$base" --format '{{json .Manifest.Digest}}' | tr -d '"')"
-          recipe="$(printf '%s|%s|%s|%s|%s|%s|%s' "$(cat "$dockerfile")" "$base" "$composer_global" "$pip_packages" "$laravel_cli" "$laravel_cli_source_commit" "$cli_build_digest" | sha256sum | cut -c1-16)"
+          recipe="$(printf '%s|%s|%s|%s|%s|%s|%s|%s' "$(cat "$dockerfile")" "$base" "$composer_global" "$pip_packages" "$laravel_cli" "$laravel_cli_source_commit" "$cli_build_digest" "$node_base_digest" | sha256sum | cut -c1-16)"
           echo "base_digest=$base_digest" >> "$GITHUB_OUTPUT"
           echo "recipe=$recipe" >> "$GITHUB_OUTPUT"
 
@@ -131,6 +140,7 @@ jobs:
           tags: smoke:${{ matrix.image.package }}-${{ matrix.image.version }}
           build-args: |
             BASE_IMAGE=${{ matrix.image.base }}
+            NODE_BASE_IMAGE=${{ steps.need.outputs.node_base }}
             COMPOSER_GLOBAL=${{ steps.need.outputs.composer_global }}
             PIP_PACKAGES=${{ steps.need.outputs.pip_packages }}
             LARAVEL_CLI_VERSION=${{ steps.need.outputs.laravel_cli }}
@@ -150,6 +160,7 @@ jobs:
           file: ${{ matrix.image.dockerfile }}
           build-args: |
             BASE_IMAGE=${{ matrix.image.base }}
+            NODE_BASE_IMAGE=${{ steps.need.outputs.node_base }}
             COMPOSER_GLOBAL=${{ steps.need.outputs.composer_global }}
             PIP_PACKAGES=${{ steps.need.outputs.pip_packages }}
             LARAVEL_CLI_VERSION=${{ steps.need.outputs.laravel_cli }}
