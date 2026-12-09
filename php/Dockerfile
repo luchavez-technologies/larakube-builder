@@ -12,7 +12,9 @@ RUN apk add --no-cache nodejs npm git unzip curl \
     && npm install -g bun \
     && if [ -n "$LARAVEL_CLI_VERSION" ]; then \
          arch="$(uname -m)"; \
-         case "$arch" in x86_64|amd64) target=x86_64-unknown-linux-musl ;; aarch64|arm64) target=aarch64-unknown-linux-gnu ;; *) echo "Unsupported architecture: $arch" >&2; exit 1 ;; esac; \
+         # Laravel CLI v0.5.2 ships no aarch64 musl asset (only gnu). Alpine arm64 needs gcompat to run the gnu binary.
+         # If a future release adds aarch64-unknown-linux-musl, prefer it and drop gcompat.
+         case "$arch" in x86_64|amd64) target=x86_64-unknown-linux-musl ;; aarch64|arm64) target=aarch64-unknown-linux-gnu; apk add --no-cache gcompat ;; *) echo "Unsupported architecture: $arch" >&2; exit 1 ;; esac; \
          artifact="laravel-cli-${target}.tar.xz"; \
          base="https://github.com/laravel/cli-releases/releases/download/${LARAVEL_CLI_VERSION}"; \
          tmp="$(mktemp -d)"; \
