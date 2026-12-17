@@ -30,9 +30,21 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: List the images
+      # Resolved once here, so every image and platform of a run gets the same release.
+      - name: List the images with the newest Laravel CLI
         id: list
-        run: echo "images=$(jq -c '.images' images.json)" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$(gh release view --repo laravel/cli-releases --json tagName -q .tagName)"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Unexpected Laravel CLI release: $tag"; exit 1; }
+          # The PHP arm64 image compiles the CLI from source at this commit.
+          commit="$(gh api "repos/laravel/cli/commits/$tag" --jq .sha)"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::No source commit for Laravel CLI $tag"; exit 1; }
+          images="$(jq -c --arg tag "$tag" --arg commit "$commit" '[.images[] | if .laravel_cli == "latest" then .laravel_cli = $tag | (if .package == "php" then .laravel_cli_source_commit = $commit else . end) else . end]' images.json)"
+          echo "Laravel CLI $tag ($commit)"
+          echo "images=$images" >> "$GITHUB_OUTPUT"
 
   build:
     needs: matrix
