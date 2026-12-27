@@ -28,6 +28,11 @@ back to the plain base image, set up on each run, when a builder cannot be pulle
 - **Staying in step with the CLI.** A non-blocking job reports when the CLI pulls a builder that is not
   listed here.
 
+## LaraKube Cloud
+LaraKube Cloud's "New project" runs its job in these images, so the app is made by the same installer
+`larakube new` uses. The job brings the LaraKube CLI and the runner's entrypoint with it; the images
+only need what that entrypoint calls: `bash`, `jq`, `openssl`, `curl` and `git`.
+
 ## Add an image
 Add an entry to `images.json` (and a Dockerfile if it is a new kind), and teach `scripts/smoke.sh` how to
 scaffold with it. The LaraKube CLI must also be taught to use it.

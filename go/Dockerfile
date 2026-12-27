@@ -10,7 +10,8 @@ ENV COMPOSER_ALLOW_SUPERUSER=1
 
 COPY --from=node /usr/local/ /usr/local/
 
-RUN apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates xz-utils \
+# jq and openssl are for LaraKube Cloud, whose job runs the runner's entrypoint in this image.
+RUN apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates xz-utils jq openssl \
     && rm -rf /var/lib/apt/lists/* \
     && arch="$(uname -m)"; \
        case "$arch" in x86_64|amd64) target=x86_64-unknown-linux-musl ;; aarch64|arm64) target=aarch64-unknown-linux-gnu ;; *) echo "Unsupported architecture: $arch" >&2; exit 1 ;; esac; \

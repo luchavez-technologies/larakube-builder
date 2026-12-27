@@ -16,6 +16,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# LaraKube Cloud runs the runner's entrypoint in the images that hold an installer.
+case "$package" in
+  php | go | rust)
+    docker run --rm --entrypoint sh "$image" -c 'bash --version | head -n1 && jq --version && openssl version && curl --version | head -n1 && git --version'
+    ;;
+esac
+
 case "$package" in
   php)
     docker run --rm "$image" sh -c 'php -v | head -n1 && composer --version && node -v && npm -v && bun --version && laravel --version && statamic --version'

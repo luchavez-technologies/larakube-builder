@@ -41,7 +41,8 @@ USER root
 # Statamic resizes images with GD and reads their EXIF data, and `statamic new` fails without GD.
 # Both are common in Laravel apps too, so they are here once instead of installed on every run.
 RUN install-php-extensions gd exif
-RUN apk add --no-cache nodejs npm git unzip curl \
+# bash, jq and openssl are for LaraKube Cloud, whose job runs the runner's entrypoint in this image.
+RUN apk add --no-cache nodejs npm git unzip curl bash jq openssl \
     && npm install -g bun \
     && if [ -n "$COMPOSER_GLOBAL" ]; then \
          composer config -g bin-dir /usr/local/bin \
