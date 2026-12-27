@@ -1,5 +1,6 @@
 # Builder for `larakube new` (Laravel) and `larakube statamic:new`: the Server Side Up image the
-# deployed app uses, with Node, npm, Bun, the Laravel CLI, and Statamic CLI already installed.
+# deployed app uses, with Node, npm, Bun, the Laravel CLI, the Statamic CLI and the PHP extensions
+# Statamic needs (GD, EXIF) already installed.
 ARG BASE_IMAGE
 ARG CLI_BUILD_IMAGE=docker.io/library/alpine:3.24
 FROM ${CLI_BUILD_IMAGE} AS laravel-cli-build
@@ -37,6 +38,9 @@ ARG COMPOSER_GLOBAL=""
 ENV COMPOSER_ALLOW_SUPERUSER=1
 
 USER root
+# Statamic resizes images with GD and reads their EXIF data, and `statamic new` fails without GD.
+# Both are common in Laravel apps too, so they are here once instead of installed on every run.
+RUN install-php-extensions gd exif
 RUN apk add --no-cache nodejs npm git unzip curl \
     && npm install -g bun \
     && if [ -n "$COMPOSER_GLOBAL" ]; then \

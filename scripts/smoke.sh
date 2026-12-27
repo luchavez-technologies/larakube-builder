@@ -19,6 +19,9 @@ trap cleanup EXIT
 case "$package" in
   php)
     docker run --rm "$image" sh -c 'php -v | head -n1 && composer --version && node -v && npm -v && bun --version && laravel --version && statamic --version'
+    for extension in gd exif; do
+      docker run --rm "$image" php -m | grep -qix "$extension" || { echo "the $extension PHP extension is missing" >&2; exit 1; }
+    done
     docker run --rm -v "$work:/var/www/html" -e COMPOSER_CACHE_DIR=/dev/null -e COMPOSER_ALLOW_SUPERUSER=1 \
       -e SHOW_WELCOME_MESSAGE=false --user root "$image" \
       sh -c 'laravel new smoke-app --php --database=sqlite --no-node --no-boost >/dev/null'
